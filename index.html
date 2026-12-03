@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261118-movement-dropdown">
+  <link rel="stylesheet" href="styles.css?v=20261203-race-for-first">
 </head>
 <body>
   <!-- Mobile-first sticky header. The menu button controls the drawer below. -->
@@ -63,7 +63,8 @@
     <section class="quick-stats" aria-label="League statistics">
       <article><span class="stat-value" id="memberCount">11</span><span class="stat-label">League members</span></article>
       <article><span class="stat-value" id="filmCount">49</span><span class="stat-label">Films drafted</span></article>
-      <article><span class="stat-value" id="awardCount">0</span><span class="stat-label">Awards scored</span></article>
+      <article aria-live="polite"><span class="stat-value" id="raceForFirstGap">—</span><span class="stat-label">Race for First</span><span class="stat-detail" id="raceForFirstDetail">Loading standings…</span></article>
+      <article aria-live="polite"><span class="stat-value" id="leadingFilmPoints">—</span><span class="stat-label">Leading Film</span><span class="stat-detail" id="leadingFilmName">Loading movie scores…</span></article>
       <article data-feature="oscarNight"><span class="stat-value" id="daysToOscar">—</span><span class="stat-label">Days to Oscar night</span></article>
     </section>
 
@@ -558,7 +559,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=20261118-movement-toggle"></script>
-  <script src="league-details.js?v=20261118-position-graph"></script>
+  <script src="script.js?v=20261203-leading-film"></script>
+  <script src="league-details.js?v=20261201-hunger-games-match"></script>
 </body>
 </html>
