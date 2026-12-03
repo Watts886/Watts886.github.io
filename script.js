@@ -726,7 +726,26 @@ function renderRules() {
  score-total
 ****************************************************************/
 
+function renderRaceForFirst() {
+  const value = document.getElementById('raceForFirstGap');
+  const detail = document.getElementById('raceForFirstDetail');
+  if (!value || !detail) return;
+  const players = [...state.players].sort((a, b) => totalFor(b) - totalFor(a));
+  if (!state.playersAreLive || players.length < 2) {
+    value.textContent = '—';
+    detail.textContent = state.playersAreLive ? 'Waiting for two players' : 'Live standings unavailable';
+    return;
+  }
+  const gap = totalFor(players[0]) - totalFor(players[1]);
+  value.textContent = gap === 0 ? 'Tied' : gap.toLocaleString() + ' pts';
+  detail.textContent = gap === 0
+    ? players.filter(player => totalFor(player) === totalFor(players[0])).length + ' players tied for first'
+    : players[0].player + ' leads ' + players[1].player;
+}
+
 function renderStandings() {
+
+  renderRaceForFirst();
 
   const players =
     sortedPlayers();
@@ -2141,7 +2160,23 @@ function normalizeMovieRow(row) {
   };
 }
 
+function renderLeadingFilm(rows, unavailable = false) {
+  const value = document.getElementById('leadingFilmPoints');
+  const detail = document.getElementById('leadingFilmName');
+  if (!value || !detail) return;
+  const ranked = [...rows].sort((a, b) => b.points - a.points || a.movie.localeCompare(b.movie));
+  if (!ranked.length) {
+    value.textContent = '—';
+    detail.textContent = unavailable ? 'Movie scores unavailable' : 'No movie scores yet';
+    return;
+  }
+  const leaders = ranked.filter(row => row.points === ranked[0].points);
+  value.textContent = ranked[0].points.toLocaleString() + ' pts';
+  detail.textContent = leaders.map(row => row.movie).join(' · ') + (leaders.length > 1 ? ' (tied)' : '');
+}
+
 function renderMovieStandings(rows, page = 1) {
+  renderLeadingFilm(rows);
   const ranked = [...rows].sort((a, b) => b.points - a.points || a.movie.localeCompare(b.movie));
   const pageSize = 10;
   const pageCount = Math.ceil(ranked.length / pageSize);
@@ -2183,6 +2218,7 @@ async function loadMovieLeaderboard() {
   const status = document.getElementById('movieStatusText');
   const body = document.getElementById('movieLeaderboardBody');
   if (!CONFIG.movieStandingsTab) {
+    renderLeadingFilm([], true);
     body.innerHTML = '<tr><td colspan="3">Movie totals are coming soon.</td></tr>';
     status.textContent = 'The movie scoring tab has not been connected yet.';
     return;
@@ -2202,6 +2238,7 @@ async function loadMovieLeaderboard() {
     document.dispatchEvent(new CustomEvent('league-movies-updated', { detail: rows }));
     status.textContent = rows.length + ' drafted movies · Refresh the page for updated totals.';
   } catch (error) {
+    renderLeadingFilm([], true);
     body.innerHTML = '<tr><td colspan="3">Movie totals are unavailable.</td></tr>';
     status.textContent = 'Unable to load movie totals. Please try refreshing the page.';
     console.error('Movie leaderboard:', error);
