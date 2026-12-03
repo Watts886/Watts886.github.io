@@ -3,7 +3,7 @@ const leagueDetails = { movies: state.movieRows || [], events: [], rosters: [], 
 
 function leagueKey(value) {
   const key = String(value || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
-  return ({ dunepart3: 'dunepartthree', raygun: 'raygunn', wills: 'will', tims: 'tim' })[key] || key;
+  return ({ dunepart3: 'dunepartthree', raygun: 'raygunn', hungergamessunriseonthereaping: 'thehungergamessunriseonthereaping', wills: 'will', tims: 'tim' })[key] || key;
 }
 
 function leagueNode(tag, text, className) {
