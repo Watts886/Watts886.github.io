@@ -15,9 +15,11 @@ function leagueNode(tag, text, className) {
 
 function leagueDate(value) {
   const raw = String(value || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
-  const date = new Date(raw + 'T12:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw : null;
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw);
+  if (!match) return null;
+  const normalized = match[1] + '-' + match[2].padStart(2, '0') + '-' + match[3].padStart(2, '0');
+  const date = new Date(normalized + 'T12:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === normalized ? normalized : null;
 }
 
 function leagueNumber(value) {
