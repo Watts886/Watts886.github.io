@@ -2112,8 +2112,6 @@ loadLeaderboard();
 
 
 // Load Oscar Odds Google Sheet ONCE.
-loadAwardsOdds();
-
 
 /****************************************************************
  OPTIONAL LOCAL COUNTDOWN REFRESH
@@ -2155,6 +2153,7 @@ setInterval(
 // Separate movie totals tab. Headers are normalized to lowercase.
 function normalizeMovieRow(row) {
   return {
+    breakdown: ['box office points', 'awards points', 'critical performance points'].map(label => ({ label, points: String(row[label] ?? '').trim() === '' ? null : numberFrom(row[label]) })),
     movie: String(firstValue(row, ['movie', 'film', 'title', 'movie title', 'film title', 'movie name'])).trim(),
     points: numberFrom(firstValue(row, ['total points', 'total', 'points', 'season points', 'season total']))
   };
@@ -2178,8 +2177,10 @@ function renderLeadingFilm(rows, unavailable = false) {
 function renderMovieStandings(rows, page = 1) {
   renderLeadingFilm(rows);
   const ranked = [...rows].sort((a, b) => b.points - a.points || a.movie.localeCompare(b.movie));
+  const query = String(document.getElementById('filmSearch').value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   const pageSize = 10;
-  const pageCount = Math.ceil(ranked.length / pageSize);
+  const matches = row => row.movie.toLowerCase().replace(/[^a-z0-9]/g, '').includes(query);
+  const pageCount = Math.ceil(ranked.filter(matches).length / pageSize);
   const currentPage = Math.max(1, Math.min(page, pageCount || 1));
   const start = (currentPage - 1) * pageSize;
   let rank = 0;
@@ -2188,11 +2189,12 @@ function renderMovieStandings(rows, page = 1) {
     if (index === 0 || row.points !== ranked[index - 1].points) rank = index + 1;
     return { ...row, rank };
   });
-  document.getElementById('movieLeaderboardBody').innerHTML = rankedRows.length
-    ? rankedRows.slice(start, start + pageSize).map(row =>
-        '<tr><td>' + row.rank + '</td><td><a href="#film-details" data-film-title="' + escapeHTML(row.movie) + '">' + escapeHTML(row.movie) + '</a></td><td>' + row.points.toLocaleString() + '</td></tr>'
+  const filtered = rankedRows.filter(matches);
+  document.getElementById('movieLeaderboardBody').innerHTML = filtered.length
+    ? filtered.slice(start, start + pageSize).map(row =>
+        '<tr><td>' + row.rank + '</td><td><details class="movie-score-details" data-film-title="' + escapeHTML(row.movie) + '"><summary>' + escapeHTML(row.movie) + '</summary><div class="detail-content movie-score-content"></div></details></td><td>' + row.points.toLocaleString() + '</td></tr>'
       ).join('')
-    : '<tr><td colspan="3">No drafted movie totals yet.</td></tr>';
+    : '<tr><td colspan="3">No matching movie totals.</td></tr>';
   const pagination = document.getElementById('moviePagination');
   pagination.replaceChildren();
   pagination.hidden = pageCount <= 1;
@@ -2200,7 +2202,7 @@ function renderMovieStandings(rows, page = 1) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = String(number);
-    button.setAttribute('aria-label', `Page ${number}, movies ${(number - 1) * pageSize + 1}–${Math.min(number * pageSize, ranked.length)}`);
+    button.setAttribute('aria-label', `Page ${number}, movies ${(number - 1) * pageSize + 1}–${Math.min(number * pageSize, filtered.length)}`);
     button.setAttribute('aria-controls', 'movieLeaderboardBody');
     if (number === currentPage) button.setAttribute('aria-current', 'page');
     button.addEventListener('click', () => {
@@ -2209,8 +2211,9 @@ function renderMovieStandings(rows, page = 1) {
     });
     pagination.append(button);
   }
-  document.getElementById('moviePageStatus').textContent = ranked.length
-    ? `Showing movies ${start + 1}–${Math.min(start + pageSize, ranked.length)} of ${ranked.length}`
+  if (typeof hydrateMovieDetails === 'function') hydrateMovieDetails();
+  document.getElementById('moviePageStatus').textContent = filtered.length
+    ? `Showing movies ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length}`
     : '';
 }
 
@@ -2356,4 +2359,3 @@ async function loadOscarNews() {
   }
 }
 
-loadOscarNews();
