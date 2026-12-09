@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203-race-for-first">
+  <link rel="stylesheet" href="styles.css?v=20261208-movie-details">
 </head>
 <body>
   <!-- Mobile-first sticky header. The menu button controls the drawer below. -->
@@ -25,14 +25,10 @@
 
   <nav class="mobile-nav" id="mobileNav" aria-label="Primary navigation">
     <a href="#standings">Standings</a>
-    <a href="#oscar-news">Oscar News</a>
     <a href="#draft">Drafted Films</a>
     <a href="#movie-standings">Movie Leaderboard</a>
-    <a href="#scoring-activity">Recent Scoring</a>
-    <a href="#film-details">Film Details</a>
     <a href="#standings-movement" data-feature-link="standingsMovement">Standings Movement</a>
     <a href="#awards" data-feature-link="awards">Scoring Checkpoints</a>
-    <a href="#awards-odds">Awards Odds</a>
     <a href="#oscar-night" data-feature-link="oscarNight">Oscar Night</a>
     <a href="#rules" data-feature-link="rules">League Rules</a>
   </nav>
@@ -104,13 +100,7 @@
       <p class="status-line" id="statusText">Connecting to league data…</p>
     </section>
 
-    <section class="section-shell" id="oscar-news" aria-labelledby="oscarNewsTitle">
-      <div class="section-heading"><p>stay up to date with awards seasons</p><h2 id="oscarNewsTitle">Oscar News</h2></div>
-      <p class="status-line" id="newsStatus" role="status">Loading Oscar news…</p>
-      <div class="news-grid" id="newsGrid"></div>
-    </section>
-
-    <section class="section-shell split-section" id="draft">
+<section class="section-shell split-section" id="draft">
       <div class="section-heading">
         <p>Team Film Rosters · Select a team to explore</p>
         <h2>Drafted Films</h2>
@@ -132,6 +122,10 @@
 
     <section class="section-shell" id="movie-standings" aria-labelledby="movieLeaderboardTitle">
       <div class="section-heading"><p>Drafted films · Season totals</p><h2 id="movieLeaderboardTitle">Movie Leaderboard</h2></div>
+      <label class="film-search-label" for="filmSearch">Find a film</label>
+      <input class="film-search" id="filmSearch" type="search" placeholder="Search movies…" aria-controls="movieLeaderboardBody">
+      <p class="status-line">Select a movie for its points breakdown and recorded scoring activity.</p>
+      <p class="status-line" id="scoringActivityStatus" role="status">Loading scoring activity…</p>
       <div class="movie-table-wrap"><table>
         <thead><tr><th scope="col">Rank</th><th scope="col">Movie</th><th scope="col">Total Points</th></tr></thead>
         <tbody id="movieLeaderboardBody"><tr><td colspan="3">Loading movie totals…</td></tr></tbody>
@@ -139,21 +133,6 @@
       <nav class="movie-pagination" id="moviePagination" aria-label="Movie leaderboard pages" hidden></nav>
       <p class="status-line" id="moviePageStatus" role="status"></p>
       <p class="status-line" id="movieStatusText" role="status">Connecting to movie data…</p>
-    </section>
-
-    <section class="section-shell" id="scoring-activity" aria-labelledby="scoringActivityTitle">
-      <div class="section-heading"><p>How the points were earned</p><h2 id="scoringActivityTitle">Recent Scoring</h2></div>
-      <p class="status-line" id="scoringActivityStatus" role="status">Loading scoring activity…</p>
-      <div class="activity-list" id="scoringActivityList"></div>
-    </section>
-
-    <section class="section-shell" id="film-details" aria-labelledby="filmDetailsTitle">
-      <div class="section-heading"><p>Explore the draft</p><h2 id="filmDetailsTitle">Film Details</h2></div>
-      <label class="film-search-label" for="filmSearch">Find a film</label>
-      <input class="film-search" id="filmSearch" type="search" placeholder="Search drafted films…" aria-controls="filmDetailsList">
-      <p class="status-line" id="filmSearchStatus" role="status"></p>
-      <div id="filmDetailsList" class="film-browser"></div>
-      <nav class="movie-pagination" id="filmDetailsPagination" aria-label="Film details pages" hidden></nav>
     </section>
 
     <section class="section-shell" id="standings-movement" data-feature="standingsMovement" aria-labelledby="standingsMovementTitle">
@@ -166,131 +145,6 @@
       <div class="section-heading"><p>Awards season</p><h2>Scoring checkpoints</h2></div>
       <p class="status-line">2026–2027 season · Select a checkpoint for category points. Dates marked Estimated are provisional historical estimates; other dates follow the league schedule.</p>
       <div class="timeline checkpoint-grid">
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-10-27">October 27, 2026</time>
-            <h3>Gotham Awards Nominations</h3>
-            <span class="checkpoint-points">10–15 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Nomination in the following categories: 10 points</p>
-            <ul><li>Best Screenplay</li><li>Breakthrough Director</li><li>Breakthrough Performer</li><li>Documentary Feature</li><li>International Feature</li></ul>
-            <p>Nomination in the following categories: 15 points</p>
-            <ul><li>Best Feature</li><li>Best Director</li><li>Outstanding Lead Performance</li><li>Outstanding Supporting Performance</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-11">Mid–late November 2026</time>
-            <span class="checkpoint-estimate">Estimated · Date TBA</span>
-            <h3>AARP Movies for Grownups Awards Nominations</h3>
-            <span class="checkpoint-points">5–10 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Nomination for Best Movie for Grown-ups: 10 points</p>
-            <p>Nomination in any other category: 5 points</p>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-11-30">November 30, 2026</time>
-            <h3>Gotham Awards</h3>
-            <span class="checkpoint-points">15–25 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Win in the following categories: 15 points</p>
-            <ul><li>Best Screenplay</li><li>Breakthrough Director</li><li>Breakthrough Performer</li><li>Documentary Feature</li><li>International Feature</li><li>Special Category (e.g., Ensemble)</li></ul>
-            <p>Win in the following categories: 25 points</p>
-            <ul><li>Best Feature</li><li>Best Director</li><li>Outstanding Lead Performance</li><li>Outstanding Supporting Performance</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12-02">December 2, 2026</time>
-            <h3>Film Independent Spirit Awards Nominations</h3>
-            <span class="checkpoint-points">5–15 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Nomination in the following categories: 5 points</p>
-            <ul><li>First Feature</li><li>First Screenplay</li><li>Documentary Feature</li><li>International Feature</li><li>Cinematography</li><li>Editing</li><li>John Cassavetes Award</li></ul>
-            <p>Nomination in the following categories: 15 points</p>
-            <ul><li>Best Feature</li><li>Best Director</li><li>Best Lead Performance</li><li>Best Supporting Performance</li><li>Best Breakthrough Performance</li><li>Best Screenplay</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12">Early December 2026</time>
-            <span class="checkpoint-estimate">Estimated · Date TBA</span>
-            <h3>New York Film Critics Circle Awards</h3>
-            <span class="checkpoint-points">10–20 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Win for Best Film: 20 points</p>
-            <p>Win in the following categories: 10 points</p>
-            <ul><li>Best Director</li><li>Best Actor</li><li>Best Actress</li><li>Best Supporting Actor</li><li>Supporting Actress</li><li>Best Screenplay</li><li>Best Animated Film</li><li>Best Cinematography</li><li>Best Nonfiction Film</li><li>Best Foreign-Language Film</li><li>Best First Film</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12">Early December 2026</time>
-            <span class="checkpoint-estimate">Estimated · Date TBA</span>
-            <h3>National Board of Review Awards</h3>
-            <span class="checkpoint-points">10–20 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Win for Best Film: 20 points</p>
-            <p>Earn a spot on the Top 10 Best Films List: 15 points</p>
-            <p>Win in the following categories: 10 points</p>
-            <ul><li>Best Director</li><li>Best Actor</li><li>Best Actress</li><li>Best Supporting Actor</li><li>Best Supporting Actress</li><li>Best Acting by an Ensemble</li><li>Breakthrough Performance</li><li>Best Screenplay</li><li>Best Cinematography</li><li>Best Stunt Artistry</li><li>Best Editing</li><li>Best Production Design</li><li>Best Music Score</li><li>Best International Film</li><li>Spotlight Award</li><li>Best Documentary/Nonfiction Film</li><li>Best Animation</li><li>Top 5 Foreign Films</li><li>Best Directorial Debut</li><li>Top 5 Documentaries</li><li>Top 10 Independent Films</li><li>NBR Freedom of Expression</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12-04">December 4, 2026</time>
-            <h3>Golden Globe Awards Nominations</h3>
-            <span class="checkpoint-points">15–20 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Nomination for Best Picture (Drama, Musical/Comedy): 20 points</p>
-            <p>Nomination in the following categories: 15 points</p>
-            <ul><li>Cinematic and Box Office Achievement</li><li>Best Director</li><li>Best Actor, Drama</li><li>Best Actress, Drama</li><li>Best Actor, Musical/Comedy</li><li>Best Actress, Musical/Comedy</li><li>Best Supporting Actor</li><li>Best Supporting Actress</li><li>Best Screenplay</li><li>Best Foreign Film</li><li>Best Animated Feature</li><li>Best Score</li><li>Best Song</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12">Early December 2026</time>
-            <span class="checkpoint-estimate">Estimated · Date TBA</span>
-            <h3>Los Angeles Film Critics Association Awards</h3>
-            <span class="checkpoint-points">10–20 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Win for Best Film: 20 points</p>
-            <p>Win in the following categories: 10 points</p>
-            <ul><li>Best Director</li><li>Best Lead Performance</li><li>Best Supporting Performance</li><li>Best Screenplay</li><li>Best Animated Feature</li><li>Breakthrough Performance</li><li>Best Directorial Debut</li><li>Best Foreign-Language Film</li><li>Best Documentary</li><li>Best Ensemble</li><li>Outstanding Achievement in Cinematography</li></ul>
-          </div>
-        </details>
-        <details class="checkpoint">
-          <summary>
-            <time datetime="2026-12-07">December 7, 2026</time>
-            <h3>Critics’ Choice Awards Nominations</h3>
-            <span class="checkpoint-points">5–15 points</span>
-            <span class="checkpoint-prompt">View scoring details</span>
-          </summary>
-          <div class="checkpoint-rules">
-            <p>Nomination in the following categories: 15 points</p>
-            <ul><li>Best Picture</li><li>Best Director</li><li>Best Actor</li><li>Best Actress</li><li>Best Supporting Actor</li><li>Best Supporting Actress</li><li>Best Original Screenplay</li><li>Best Adapted Screenplay</li></ul>
-            <p>Nomination in the following categories: 5 points</p>
-            <ul><li>Young Actor/Actress</li><li>Acting Ensemble</li><li>Cinematography</li><li>Editing</li><li>Costume Design</li><li>Production Design</li><li>Score</li><li>Song</li><li>Sound</li><li>Hair/Makeup</li><li>Visual Effects</li><li>Animated Feature</li><li>Comedy Feature</li><li>Foreign-Language Film</li><li>Stunt Design</li></ul>
-          </div>
-        </details>
         <details class="checkpoint">
           <summary>
             <time datetime="2026-12-15">December 15, 2026</time>
@@ -526,20 +380,7 @@
     </section>
 
 
-    <section class="section-shell odds-section" id="awards-odds">
-      <div class="odds-hero">
-        <p class="odds-kicker">Live odds</p>
-        <h2>Awards Odds</h2>
-        <p class="odds-subtitle">Top 3 in each category</p>
-        <p class="odds-updated" id="oddsUpdated">Updated: —</p>
-      </div>
-
-      <div class="odds-grid" id="oddsGrid" aria-live="polite"></div>
-    </section>
-
-
-
-    <section class="section-shell oscar-night-section" id="oscar-night" data-feature="oscarNight">
+<section class="section-shell oscar-night-section" id="oscar-night" data-feature="oscarNight">
       <div class="section-heading"><p>Finale mode</p><h2>Oscar Night</h2></div>
       <div class="info-panel">
         <p>Enable the Oscar Night score column and live mode from the developer settings in <code>script.js</code>. The page automatically refreshes connected Google Sheet data.</p>
@@ -559,7 +400,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=20261203-leading-film"></script>
-  <script src="league-details.js?v=20261201-hunger-games-match"></script>
+  <script src="script.js?v=20261209-remove-news-odds"></script>
+  <script src="league-details.js?v=20261209-recent-scoring-heading"></script>
 </body>
 </html>
