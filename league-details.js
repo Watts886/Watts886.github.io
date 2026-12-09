@@ -33,30 +33,21 @@ function leagueOwners(title) {
   return leagueDetails.rosters.filter(team => team.films.some(film => leagueKey(film) === leagueKey(title)));
 }
 
-function leagueFilmPanel(title) {
+function leagueFilmPanel(title, currentOwner) {
   const details = leagueNode('details', undefined, 'film-details');
   const movie = leagueMovie(title);
   const summary = leagueNode('summary');
   summary.append(leagueNode('span', title), leagueNode('strong', movie ? movie.points.toLocaleString() + ' pts' : 'Score unavailable'));
   details.append(summary);
   const content = leagueNode('div', undefined, 'detail-content');
-  const owners = leagueOwners(title).map(team => team.owner);
-  content.append(leagueNode('p', 'Drafted by: ' + (owners.join(', ') || 'No roster match')));
+  const owners = leagueOwners(title).filter(team => team.owner !== currentOwner).map(team => team.owner);
+  content.append(leagueNode('p', 'Also drafted by: ' + (owners.join(', ') || 'No other teams')));
   const events = leagueDetails.events.filter(event => leagueKey(event.movie) === leagueKey(title));
   if (events.length) {
     const list = leagueNode('ul');
-    events.forEach(event => list.append(leagueNode('li', `${event.date} · ${event.event}${event.category ? ' · ' + event.category : ''}${event.result ? ' · ' + event.result : ''} · ${event.points > 0 ? '+' : ''}${event.points} pts`)));
-    content.append(leagueNode('p', 'Recorded scoring activity (may not include every component of the movie total):'), list);
+    events.slice(0, 5).forEach(event => list.append(leagueNode('li', [event.event, event.category].filter(Boolean).join(' · '))));
+    content.append(leagueNode('p', 'Recent scoring activity:'), list);
   } else content.append(leagueNode('p', 'No award-by-award scoring activity recorded yet.'));
-  const links = Array.from(document.querySelectorAll('#newsGrid h3 a')).filter(link => leagueKey(link.textContent).includes(leagueKey(title)));
-  if (links.length) {
-    content.append(leagueNode('p', 'Related league news'));
-    links.forEach(link => {
-      const news = leagueNode('a', link.textContent);
-      news.href = link.href; news.target = '_blank'; news.rel = 'noopener noreferrer';
-      content.append(news);
-    });
-  }
   details.append(content);
   return details;
 }
@@ -76,7 +67,7 @@ function renderLeagueTeams() {
     const known = films.filter(title => leagueMovie(title));
     team.content.append(leagueNode('p', `${films.length} drafted films · Scores available for ${known.length}`, 'status-line'));
     films.forEach(title => {
-      const panel = leagueFilmPanel(title);
+      const panel = leagueFilmPanel(title, team.owner);
       panel.open = openFilms.has(title);
       team.content.append(panel);
     });
@@ -114,61 +105,38 @@ async function leagueSheet(tab, required) {
 async function loadLeagueActivity() {
   const status = document.getElementById('scoringActivityStatus');
   try {
-    const rows = await leagueSheet(CONFIG.scoringActivityTab, ['date','movie','event','points']);
-    leagueDetails.events = rows.map(row => ({date:leagueDate(row.date), movie:String(row.movie || '').trim(), event:String(row.event || '').trim(), points:leagueNumber(row.points), category:String(row.category || '').trim(), result:String(row.result || '').trim()}))
-      .filter(row => row.date && row.movie && row.event && row.points !== null).sort((a,b) => b.date.localeCompare(a.date));
-    const list = document.getElementById('scoringActivityList');
-    list.replaceChildren();
-    leagueDetails.events.slice(0,12).forEach(event => {
-      const card = leagueNode('article', undefined, 'activity-card');
-      const time = leagueNode('time', event.date); time.dateTime = event.date;
-      card.append(time, leagueNode('h3', event.movie), leagueNode('p', [event.event,event.category,event.result].filter(Boolean).join(' · ')), leagueNode('strong', `${event.points > 0 ? '+' : ''}${event.points} pts`));
-      card.append(leagueNode('p', 'Teams: ' + (leagueOwners(event.movie).map(team=>team.owner).join(', ') || 'No roster match')));
-      list.append(card);
-    });
+    const rows = await leagueSheet(CONFIG.scoringActivityTab, ['date','movie','event']);
+    leagueDetails.events = rows.map(row => ({date:leagueDate(row.date), movie:String(row.movie || '').trim(), event:String(row.event || '').trim(), category:String(row.category || '').trim(), result:String(row.result || '').trim()}))
+      .filter(row => row.date && row.movie && row.event).sort((a,b) => b.date.localeCompare(a.date));
     status.textContent = leagueDetails.events.length ? 'Latest recorded scoring events · Refresh for updates.' : 'No scoring activity has been recorded yet.';
-    renderLeagueTeams(); renderLeagueFilmBrowser();
+    renderLeagueTeams(); hydrateMovieDetails();
   } catch(error) {
     status.textContent = 'Scoring activity is not available yet.';
     console.info('Scoring activity:', error.message);
   }
 }
 
-let leagueFilmPage = 1;
-
-function renderLeagueFilmBrowser() {
-  const container = document.getElementById('filmDetailsList');
-  const open = new Set(Array.from(container.querySelectorAll('details[open] summary span')).map(node=>node.textContent));
-  const query = leagueKey(document.getElementById('filmSearch').value);
-  const films = new Map();
-  leagueDetails.rosters.forEach(team=>team.films.forEach(title=>films.set(leagueKey(title),title)));
-  leagueDetails.movies.forEach(movie=>films.set(leagueKey(movie.movie), movie.movie));
-  container.replaceChildren();
-  const titles = Array.from(films.values()).filter(title=>leagueKey(title).includes(query)).sort((a,b)=>a.localeCompare(b));
-  const pageSize = 10;
-  const pageCount = Math.ceil(titles.length / pageSize);
-  leagueFilmPage = Math.max(1, Math.min(leagueFilmPage, pageCount || 1));
-  const start = (leagueFilmPage - 1) * pageSize;
-  titles.slice(start, start + pageSize).forEach(title=>{ const panel=leagueFilmPanel(title); panel.open=open.has(title); container.append(panel); });
-  const pagination = document.getElementById('filmDetailsPagination');
-  pagination.replaceChildren();
-  pagination.hidden = pageCount <= 1;
-  for (let number = 1; number <= pageCount; number++) {
-    const button = leagueNode('button', String(number));
-    button.type = 'button';
-    button.setAttribute('aria-label', `Page ${number}, films ${(number - 1) * pageSize + 1}–${Math.min(number * pageSize, titles.length)}`);
-    button.setAttribute('aria-controls', 'filmDetailsList');
-    if (number === leagueFilmPage) button.setAttribute('aria-current', 'page');
-    button.addEventListener('click', () => {
-      leagueFilmPage = number;
-      renderLeagueFilmBrowser();
-      pagination.querySelector('[aria-current="page"]').focus();
-    });
-    pagination.append(button);
-  }
-  document.getElementById('filmSearchStatus').textContent = titles.length
-    ? `Showing films ${start + 1}–${Math.min(start + pageSize, titles.length)} of ${titles.length} · Select a film for details.`
-    : 'No films match your search.';
+function hydrateMovieDetails() {
+  document.querySelectorAll('#movieLeaderboardBody details[data-film-title]').forEach(panel => {
+    const title = panel.dataset.filmTitle;
+    const movie = leagueMovie(title);
+    const content = panel.querySelector('.movie-score-content');
+    content.replaceChildren();
+    content.append(leagueNode('p', 'Drafted by: ' + (leagueOwners(title).map(team => team.owner).join(', ') || 'No roster match')));
+    const breakdown = (movie?.breakdown || []).filter(item => item.points !== null);
+    if (breakdown.length) {
+      const list = leagueNode('ul');
+      breakdown.forEach(item => list.append(leagueNode('li', item.label + ': ' + item.points.toLocaleString() + ' pts')));
+      content.append(leagueNode('p', 'Points breakdown'), list);
+    }
+    const events = leagueDetails.events.filter(event => leagueKey(event.movie) === leagueKey(title));
+    content.append(leagueNode('p', 'Recent Scoring Activity'));
+    if (events.length) {
+      const list = leagueNode('ul');
+      events.forEach(event => list.append(leagueNode('li', [event.event, event.category].filter(Boolean).join(' · '))));
+      content.append(list);
+    } else content.append(leagueNode('p', 'No scoring activity recorded yet.'));
+  });
 }
 
 function rankLeagueSnapshot(rows) {
@@ -288,24 +256,11 @@ async function loadLeagueExtras() {
 }
 
 setupLeagueTeams();
-renderLeagueFilmBrowser();
-document.getElementById('filmSearch').addEventListener('input', () => {
-  leagueFilmPage = 1;
-  renderLeagueFilmBrowser();
-});
-document.addEventListener('league-movies-updated',event=>{leagueDetails.movies=event.detail;renderLeagueTeams();renderLeagueFilmBrowser();});
+hydrateMovieDetails();
+document.getElementById('filmSearch').addEventListener('input', () => renderMovieStandings(state.movieRows || []));
+document.addEventListener('league-movies-updated',event=>{leagueDetails.movies=event.detail;renderLeagueTeams();hydrateMovieDetails();});
 document.addEventListener('league-standings-updated',()=>{renderLeagueTeams();renderLeagueMovement();});
-document.addEventListener('league-news-updated',()=>{renderLeagueTeams();renderLeagueFilmBrowser();});
+document.addEventListener('league-news-updated',()=>{renderLeagueTeams();hydrateMovieDetails();});
 loadLeagueActivity();
 loadLeagueExtras();
 
-// Movie leaderboard links open the matching film detail panel.
-document.getElementById('movieLeaderboardBody').addEventListener('click', event => {
-  const link = event.target.closest('[data-film-title]');
-  if (!link) return;
-  document.getElementById('filmSearch').value = link.dataset.filmTitle;
-  leagueFilmPage = 1;
-  renderLeagueFilmBrowser();
-  const panel = document.querySelector('#filmDetailsList details');
-  if (panel) panel.open = true;
-});
