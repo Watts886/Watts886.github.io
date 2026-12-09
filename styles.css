@@ -551,3 +551,9 @@ footer a { color: var(--gold-bright); text-decoration: none; }
 .quick-stats .stat-detail { margin-top: .5rem; color: var(--muted); font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; }
 .quick-stats article:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 720px) { .quick-stats article:last-child:nth-child(odd) { grid-column: auto; } }
+
+.movie-score-details > summary { cursor: pointer; color: var(--gold-bright); line-height: 1.6; }
+.movie-score-details > summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+.movie-table-wrap td { vertical-align: top; }
+.movie-score-content { color: var(--muted); font-weight: 400; white-space: normal; text-align: left; min-width: 0; }
+.movie-score-content li { margin-bottom: .5rem; }
