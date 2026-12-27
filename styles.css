@@ -530,8 +530,8 @@ footer a { color: var(--gold-bright); text-decoration: none; }
 .checkpoint-rules a { color: var(--gold-bright); }
 
 /* Race position graph: checkpoint order on x, first place at the top. */
-.movement-chart-scroll { overflow-x: auto; margin-top: 1.5rem; border-radius: 10px; background: #100d09; }
-.movement-chart-scroll svg { display: block; width: 100%; font-family: Inter, sans-serif; }
+.movement-chart-scroll { overflow: hidden; min-width: 0; margin-top: 1.5rem; border-radius: 10px; background: #100d09; }
+.movement-chart-scroll svg { display: block; width: 100%; height: auto; font-family: Inter, sans-serif; }
 .movement-grid { stroke: rgba(255,255,255,.1); stroke-width: 1; }
 .movement-finish { stroke: var(--gold-bright); stroke-width: 2; stroke-dasharray: 5 5; }
 .movement-axis-label { fill: #c8beb0; font-size: 14px; }
@@ -557,3 +557,8 @@ footer a { color: var(--gold-bright); text-decoration: none; }
 .movie-table-wrap td { vertical-align: top; }
 .movie-score-content { color: var(--muted); font-weight: 400; white-space: normal; text-align: left; min-width: 0; }
 .movie-score-content li { margin-bottom: .5rem; }
+
+.movement-color-key { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+.movement-color-key li { display: flex; align-items: center; gap: .5rem; color: var(--white); font-size: .875rem; }
+.movement-color-swatch { width: 1.5rem; height: .25rem; border-radius: 2px; flex-shrink: 0; }
+#standingsMovementList { min-width: 0; }
