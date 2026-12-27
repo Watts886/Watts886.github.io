@@ -26,7 +26,7 @@ const DEV_FEATURES = {
   showRulesSection: true,
 
   // Show or hide Standings Movement and its navigation link.
-  showStandingsMovementSection: false,
+  showStandingsMovementSection: true,
 
   // Show or hide the Oscar Night section.
   showOscarNightSection: false,
@@ -2087,6 +2087,10 @@ function setupSorting() {
 ****************************************************************/
 
 
+// Load Movie Scores independently of section rendering.
+// Leading Film and team breakdowns share this data; no movie leaderboard is required.
+loadMovieScores();
+
 // Apply section visibility.
 applyFeatureToggles();
 
@@ -2174,62 +2178,17 @@ function renderLeadingFilm(rows, unavailable = false) {
   detail.textContent = leaders.map(row => row.movie).join(' · ') + (leaders.length > 1 ? ' (tied)' : '');
 }
 
-function renderMovieStandings(rows, page = 1) {
-  renderLeadingFilm(rows);
-  const ranked = [...rows].sort((a, b) => b.points - a.points || a.movie.localeCompare(b.movie));
-  const query = String(document.getElementById('filmSearch').value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-  const pageSize = 10;
-  const matches = row => row.movie.toLowerCase().replace(/[^a-z0-9]/g, '').includes(query);
-  const pageCount = Math.ceil(ranked.filter(matches).length / pageSize);
-  const currentPage = Math.max(1, Math.min(page, pageCount || 1));
-  const start = (currentPage - 1) * pageSize;
-  let rank = 0;
-  // Calculate ranks before slicing so ties retain their rank across pages.
-  const rankedRows = ranked.map((row, index) => {
-    if (index === 0 || row.points !== ranked[index - 1].points) rank = index + 1;
-    return { ...row, rank };
-  });
-  const filtered = rankedRows.filter(matches);
-  document.getElementById('movieLeaderboardBody').innerHTML = filtered.length
-    ? filtered.slice(start, start + pageSize).map(row =>
-        '<tr><td>' + row.rank + '</td><td><details class="movie-score-details" data-film-title="' + escapeHTML(row.movie) + '"><summary>' + escapeHTML(row.movie) + '</summary><div class="detail-content movie-score-content"></div></details></td><td>' + row.points.toLocaleString() + '</td></tr>'
-      ).join('')
-    : '<tr><td colspan="3">No matching movie totals.</td></tr>';
-  const pagination = document.getElementById('moviePagination');
-  pagination.replaceChildren();
-  pagination.hidden = pageCount <= 1;
-  for (let number = 1; number <= pageCount; number++) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = String(number);
-    button.setAttribute('aria-label', `Page ${number}, movies ${(number - 1) * pageSize + 1}–${Math.min(number * pageSize, filtered.length)}`);
-    button.setAttribute('aria-controls', 'movieLeaderboardBody');
-    if (number === currentPage) button.setAttribute('aria-current', 'page');
-    button.addEventListener('click', () => {
-      renderMovieStandings(rows, number);
-      pagination.querySelector('[aria-current="page"]').focus();
-    });
-    pagination.append(button);
-  }
-  if (typeof hydrateMovieDetails === 'function') hydrateMovieDetails();
-  document.getElementById('moviePageStatus').textContent = filtered.length
-    ? `Showing movies ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length}`
-    : '';
-}
-
-async function loadMovieLeaderboard() {
-  const status = document.getElementById('movieStatusText');
-  const body = document.getElementById('movieLeaderboardBody');
+async function loadMovieScores() {
   if (!CONFIG.movieStandingsTab) {
     renderLeadingFilm([], true);
-    body.innerHTML = '<tr><td colspan="3">Movie totals are coming soon.</td></tr>';
-    status.textContent = 'The movie scoring tab has not been connected yet.';
     return;
   }
   try {
-    const response = await fetch(`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(CONFIG.movieStandingsTab)}`, { cache: 'no-store' });
+    const response = await fetch(`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(CONFIG.movieStandingsTab)}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error('Movie sheet request failed: ' + response.status);
-    const parsed = Papa.parse(await response.text(), { header: true, skipEmptyLines: true, transformHeader: header => header.trim().toLowerCase() });
+    const csv = await response.text();
+    if (/^\s*</.test(csv)) throw new Error('Movie Scores tab is not publicly readable');
+    const parsed = Papa.parse(csv, { header: true, skipEmptyLines: true, transformHeader: header => header.trim().toLowerCase() });
     const headers = parsed.meta.fields || [];
     if (!['movie', 'film', 'title', 'movie title', 'film title', 'movie name'].some(header => headers.includes(header)) ||
         !['total points', 'total', 'points', 'season points', 'season total'].some(header => headers.includes(header))) {
@@ -2237,19 +2196,15 @@ async function loadMovieLeaderboard() {
     }
     const rows = parsed.data.map(normalizeMovieRow).filter(row => row.movie);
     state.movieRows = rows;
-    renderMovieStandings(rows);
+    renderLeadingFilm(rows);
     document.dispatchEvent(new CustomEvent('league-movies-updated', { detail: rows }));
-    status.textContent = rows.length + ' drafted movies · Refresh the page for updated totals.';
   } catch (error) {
     renderLeadingFilm([], true);
-    body.innerHTML = '<tr><td colspan="3">Movie totals are unavailable.</td></tr>';
-    status.textContent = 'Unable to load movie totals. Please try refreshing the page.';
-    console.error('Movie leaderboard:', error);
+    console.error('Movie Scores:', error);
   }
 }
 
-// Like player standings, movie totals load once per page visit.
-loadMovieLeaderboard();
+// Movie Scores also powers the Leading Film stat and team breakdowns.
 
 // Curated news loads once per visit, using the same workbook as standings.
 // Sheet order is display order; put your most relevant article first.
