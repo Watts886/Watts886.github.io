@@ -35,6 +35,18 @@ function leagueOwners(title) {
   return leagueDetails.rosters.filter(team => team.films.some(film => leagueKey(film) === leagueKey(title)));
 }
 
+function appendMovieBreakdown(content, movie) {
+  content.append(leagueNode('p', 'Points breakdown'));
+  const breakdown = movie?.breakdown || [];
+  if (!breakdown.length) {
+    content.append(leagueNode('p', 'Points breakdown unavailable.'));
+    return;
+  }
+  const list = leagueNode('ul');
+  breakdown.forEach(item => list.append(leagueNode('li', item.label + ': ' + (item.points === null ? 'Not available' : item.points.toLocaleString() + ' pts'))));
+  content.append(list);
+}
+
 function leagueFilmPanel(title, currentOwner) {
   const details = leagueNode('details', undefined, 'film-details');
   const movie = leagueMovie(title);
@@ -44,12 +56,7 @@ function leagueFilmPanel(title, currentOwner) {
   const content = leagueNode('div', undefined, 'detail-content');
   const owners = leagueOwners(title).filter(team => team.owner !== currentOwner).map(team => team.owner);
   content.append(leagueNode('p', 'Also drafted by: ' + (owners.join(', ') || 'No other teams')));
-  const events = leagueDetails.events.filter(event => leagueKey(event.movie) === leagueKey(title));
-  if (events.length) {
-    const list = leagueNode('ul');
-    events.slice(0, 5).forEach(event => list.append(leagueNode('li', [event.event, event.category].filter(Boolean).join(' · '))));
-    content.append(leagueNode('p', 'Recent scoring activity:'), list);
-  } else content.append(leagueNode('p', 'No award-by-award scoring activity recorded yet.'));
+  appendMovieBreakdown(content, movie);
   details.append(content);
   return details;
 }
@@ -104,43 +111,6 @@ async function leagueSheet(tab, required) {
   return parsed.data;
 }
 
-async function loadLeagueActivity() {
-  const status = document.getElementById('scoringActivityStatus');
-  try {
-    const rows = await leagueSheet(CONFIG.scoringActivityTab, ['date','movie','event']);
-    leagueDetails.events = rows.map(row => ({date:leagueDate(row.date), movie:String(row.movie || '').trim(), event:String(row.event || '').trim(), category:String(row.category || '').trim(), result:String(row.result || '').trim()}))
-      .filter(row => row.date && row.movie && row.event).sort((a,b) => b.date.localeCompare(a.date));
-    status.textContent = leagueDetails.events.length ? 'Latest recorded scoring events · Refresh for updates.' : 'No scoring activity has been recorded yet.';
-    renderLeagueTeams(); hydrateMovieDetails();
-  } catch(error) {
-    status.textContent = 'Scoring activity is not available yet.';
-    console.info('Scoring activity:', error.message);
-  }
-}
-
-function hydrateMovieDetails() {
-  document.querySelectorAll('#movieLeaderboardBody details[data-film-title]').forEach(panel => {
-    const title = panel.dataset.filmTitle;
-    const movie = leagueMovie(title);
-    const content = panel.querySelector('.movie-score-content');
-    content.replaceChildren();
-    content.append(leagueNode('p', 'Drafted by: ' + (leagueOwners(title).map(team => team.owner).join(', ') || 'No roster match')));
-    const breakdown = (movie?.breakdown || []).filter(item => item.points !== null);
-    if (breakdown.length) {
-      const list = leagueNode('ul');
-      breakdown.forEach(item => list.append(leagueNode('li', item.label + ': ' + item.points.toLocaleString() + ' pts')));
-      content.append(leagueNode('p', 'Points breakdown'), list);
-    }
-    const events = leagueDetails.events.filter(event => leagueKey(event.movie) === leagueKey(title));
-    content.append(leagueNode('p', 'Recent Scoring Activity'));
-    if (events.length) {
-      const list = leagueNode('ul');
-      events.forEach(event => list.append(leagueNode('li', [event.event, event.category].filter(Boolean).join(' · '))));
-      content.append(list);
-    } else content.append(leagueNode('p', 'No scoring activity recorded yet.'));
-  });
-}
-
 function rankLeagueSnapshot(rows) {
   const ranked=rows.slice().sort((a,b)=>b.total-a.total);
   let rank=0;
@@ -148,10 +118,11 @@ function rankLeagueSnapshot(rows) {
 }
 
 function leagueMovementData(snapshots, finalDate) {
-  const dates = [...new Set(snapshots.filter(row => row.date <= finalDate).map(row => row.date))].sort();
-  const checkpoints = dates.map(date => ({date, rows: rankLeagueSnapshot(snapshots.filter(row => row.date === date))}));
-  if (!dates.includes(finalDate)) checkpoints.push({date: finalDate, rows: []});
-  const players = [...new Map(snapshots.filter(row => row.date <= finalDate).map(row => [leagueKey(row.player), row.player])).entries()];
+  const startDate = (Number(finalDate.slice(0, 4)) - 1) + '-10-28';
+  const rows = snapshots.filter(row => row.date >= startDate && row.date <= finalDate);
+  const dates = [...new Set([startDate, ...rows.map(row => row.date)])].sort();
+  const checkpoints = dates.map(date => ({date, rows: rankLeagueSnapshot(rows.filter(row => row.date === date))}));
+  const players = [...new Map(rows.map(row => [leagueKey(row.player), row.player])).entries()];
   return {checkpoints, players};
 }
 
@@ -166,11 +137,13 @@ function renderLeagueMovement() {
     return;
   }
   const colors = ['#f4c568','#68c9ff','#fa8fa6','#80dfac','#c3a1ff','#ff9b58','#56d9d0','#d1db72','#a5baff','#e9a5dc','#cad5df'];
-  const width = Math.max(850, checkpoints.length * 100 + 220);
+  const width = 900;
   const height = Math.max(420, players.length * 34 + 160);
-  const left = 65, right = width - 155, top = 45, bottom = height - 110;
+  const left = 65, right = width - 40, top = 45, bottom = height - 110;
   const maxRank = Math.max(players.length, ...checkpoints.flatMap(point => point.rows.map(row => row.rank)));
-  const x = index => left + index * (right - left) / Math.max(1, checkpoints.length - 1);
+  const firstTime = Date.parse(checkpoints[0].date);
+  const lastTime = Date.parse(checkpoints[checkpoints.length - 1].date);
+  const x = index => left + (Date.parse(checkpoints[index].date) - firstTime) * (right - left) / Math.max(86400000, lastTime - firstTime);
   const y = rank => top + (rank - 1) * (bottom - top) / Math.max(1, maxRank - 1);
   const svgNode = (tag, attrs = {}, text) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -179,10 +152,9 @@ function renderLeagueMovement() {
     return node;
   };
   const scroll = leagueNode('div', undefined, 'movement-chart-scroll');
-  scroll.tabIndex = 0;
   scroll.setAttribute('role', 'region');
-  scroll.setAttribute('aria-label', 'Standings position graph. Scroll horizontally to see all checkpoints.');
-  const svg = svgNode('svg', {viewBox: '0 0 ' + width + ' ' + height, style: 'min-width:' + width + 'px', role:'group', 'aria-label':'Player ranks by scoring checkpoint, first place at the top'});
+  scroll.setAttribute('aria-label', 'Standings position graph from October 28 through the latest saved checkpoint.');
+  const svg = svgNode('svg', {viewBox: '0 0 ' + width + ' ' + height, role:'group', 'aria-label':'Player ranks by scoring checkpoint, first place at the top'});
   svg.append(svgNode('text', {x: 12, y: 22, class:'movement-axis-title'}, 'Position'));
   for (let rank = 1; rank <= maxRank; rank++) {
     svg.append(svgNode('line', {x1:left, x2:right, y1:y(rank), y2:y(rank), class:'movement-grid'}));
@@ -192,8 +164,9 @@ function renderLeagueMovement() {
     const isFinal = point.date === finalDate;
     svg.append(svgNode('line', {x1:x(index), x2:x(index), y1:top, y2:bottom, class:isFinal ? 'movement-finish' : 'movement-grid'}));
     const label = svgNode('text', {x:x(index), y:bottom + 28, transform:'rotate(35 ' + x(index) + ' ' + (bottom + 28) + ')', class:'movement-axis-label'});
-    label.textContent = isFinal ? 'Oscar Night' : (index === 0 ? 'First · ' : '') + point.date.slice(5);
-    label.append(svgNode('title', {}, point.date)); svg.append(label);
+    label.textContent = isFinal ? 'Oscar Night' : point.date.slice(5);
+    label.append(svgNode('title', {}, point.date));
+    if (index === 0 || index === checkpoints.length - 1 || (x(index) - x(index - 1) > 65 && x(checkpoints.length - 1) - x(index) > 65)) svg.append(label);
   });
   const controls = leagueNode('div', undefined, 'movement-controls');
   const label = leagueNode('label', 'Highlight player');
@@ -203,9 +176,16 @@ function renderLeagueMovement() {
   const all = leagueNode('option', 'All players'); all.value = '';
   select.append(all);
   controls.append(label, select);
+  const legend = leagueNode('ul', undefined, 'movement-color-key');
+  legend.setAttribute('aria-label', 'Player line colors');
   const groups = [];
   players.forEach(([key, name], playerIndex) => {
     const color = colors[playerIndex % colors.length];
+    const item = leagueNode('li');
+    const swatch = leagueNode('span', undefined, 'movement-color-swatch');
+    swatch.style.backgroundColor = color;
+    swatch.setAttribute('aria-hidden', 'true');
+    item.append(swatch, leagueNode('span', name)); legend.append(item);
     const group = svgNode('g', {class:'movement-series'});
     let segment = [];
     const flush = () => {
@@ -238,8 +218,8 @@ function renderLeagueMovement() {
     groups.forEach((group, index) => group.classList.toggle('is-muted', selected !== null && index !== selected));
     if (selected !== null) svg.append(groups[selected]);
   });
-  scroll.append(svg); container.append(controls, scroll);
-  status.textContent = 'Each dot is a saved scoring update. Select a player to highlight their line; focus or hover a dot for rank and points. Unrecorded checkpoints remain blank.';
+  scroll.append(svg); container.append(controls, scroll, legend);
+  status.textContent = 'Each dot is a saved scoring update. Select a player to highlight their line; focus or hover a dot for rank and points. October 28 is the start; the chart ends at the latest saved checkpoint. Missing results remain blank.';
 }
 
 async function loadLeagueExtras() {
@@ -258,11 +238,8 @@ async function loadLeagueExtras() {
 }
 
 setupLeagueTeams();
-hydrateMovieDetails();
-document.getElementById('filmSearch').addEventListener('input', () => renderMovieStandings(state.movieRows || []));
-document.addEventListener('league-movies-updated',event=>{leagueDetails.movies=event.detail;renderLeagueTeams();hydrateMovieDetails();});
+document.addEventListener('league-movies-updated',event=>{leagueDetails.movies=event.detail;renderLeagueTeams();});
 document.addEventListener('league-standings-updated',()=>{renderLeagueTeams();renderLeagueMovement();});
-document.addEventListener('league-news-updated',()=>{renderLeagueTeams();hydrateMovieDetails();});
-loadLeagueActivity();
+document.addEventListener('league-news-updated',()=>{renderLeagueTeams();});
 loadLeagueExtras();
 
